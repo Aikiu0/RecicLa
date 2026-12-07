@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 
 import 'firebase_options.dart';
 import 'core/core_theme.dart';
+import 'bolsa_provider.dart';
 import 'recicla_provider.dart';
 import 'screens/splash_screen.dart';
 
@@ -13,8 +14,11 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
   runApp(
-    ChangeNotifierProvider(
-      create: (context) => ReciclaProvider(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (context) => ReciclaProvider()),
+        ChangeNotifierProvider(create: (context) => BolsaProvider()),
+      ],
       child: const ReciclaApp(),
     ),
   );

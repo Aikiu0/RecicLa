@@ -1,15 +1,71 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../models/centro_model.dart';
+import '../bolsa_badge.dart';
+import '../bolsa_provider.dart';
+import '../centro_imagen.dart';
 import '../core/core_theme.dart';
 import '../core/custom_button.dart';
+import '../data/centro_repo.dart';
+import '../models/centro_model.dart';
 import '../recicla_provider.dart';
+import 'centro_form_screen.dart';
 
 class DetalleScreen extends StatelessWidget {
   final Centro centro;
+  final bool esAdmin;
 
-  const DetalleScreen({super.key, required this.centro});
+  const DetalleScreen({super.key, required this.centro, this.esAdmin = false});
+
+  Future<void> _editar(BuildContext context) async {
+    final cambio = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CentroFormScreen(centro: centro),
+      ),
+    );
+    if (cambio == true && context.mounted) {
+      Navigator.pop(context, true);
+    }
+  }
+
+  Future<void> _eliminar(BuildContext context) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Eliminar centro'),
+        content: Text(
+          '¿Seguro que deseas eliminar "${centro.nombre}"? '
+          'Esta acción no se puede deshacer.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmar != true) return;
+    if (!context.mounted) return;
+
+    final recicla = context.read<ReciclaProvider>();
+    try {
+      await CentroRepo().eliminar(centro.id);
+      recicla.quitarFavorito(centro.id);
+      if (context.mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al eliminar el centro: $e')),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,6 +75,19 @@ class DetalleScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(centro.nombre),
         actions: [
+          const BolsaBadge(),
+          if (esAdmin) ...[
+            IconButton(
+              icon: const Icon(Icons.edit, color: Colors.white),
+              tooltip: 'Editar',
+              onPressed: () => _editar(context),
+            ),
+            IconButton(
+              icon: const Icon(Icons.delete, color: Colors.white),
+              tooltip: 'Eliminar',
+              onPressed: () => _eliminar(context),
+            ),
+          ],
           IconButton(
             icon: Icon(
               esFavorito ? Icons.favorite : Icons.favorite_border,
@@ -40,22 +109,7 @@ class DetalleScreen extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(16),
-                  child: Image.asset(
-                    centro.rutaImagen,
-                    height: 200,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      height: 200,
-                      width: double.infinity,
-                      color: AppColors.primarioClaro,
-                      child: const Icon(
-                        Icons.recycling,
-                        size: 64,
-                        color: AppColors.primario,
-                      ),
-                    ),
-                  ),
+                  child: CentroImagen(imagen: centro.imagen, height: 200),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
@@ -76,7 +130,7 @@ class DetalleScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 const Text(
-                  'Materiales que recibe',
+                  'Materiales que recibe (toca para agregar a tu bolsa)',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -84,15 +138,33 @@ class DetalleScreen extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 8,
                   children: centro.materiales.map((material) {
-                    return Chip(
+                    return ActionChip(
+                      avatar: const Icon(
+                        Icons.add,
+                        size: 18,
+                        color: AppColors.primario,
+                      ),
                       label: Text(material),
                       backgroundColor: AppColors.primarioClaro,
+                      onPressed: () {
+                        context
+                            .read<BolsaProvider>()
+                            .agregarMaterial(material);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('$material agregado a tu bolsa'),
+                            duration: const Duration(seconds: 1),
+                          ),
+                        );
+                      },
                     );
                   }).toList(),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 CustomButton(
-                  texto: esFavorito ? 'Quitar de favoritos' : 'Guardar en favoritos',
+                  texto: esFavorito
+                      ? 'Quitar de favoritos'
+                      : 'Guardar en favoritos',
                   icono: esFavorito ? Icons.favorite : Icons.favorite_border,
                   onPressed: () {
                     context.read<ReciclaProvider>().alternarFavorito(centro.id);

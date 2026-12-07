@@ -20,6 +20,9 @@ class ReciclaProvider extends ChangeNotifier {
     }
     notifyListeners();
   }
+  void quitarFavorito(int idCentro) {
+    if (_favoritos.remove(idCentro)) notifyListeners();
+  }
 
   List<Registro> get registros => _registros;
 

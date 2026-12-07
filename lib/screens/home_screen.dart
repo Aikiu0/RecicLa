@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../auth_repository.dart';
+import '../bolsa_badge.dart';
+import '../bolsa_provider.dart';
 import '../core/core_theme.dart';
 import '../core/custom_button.dart';
 import '../recicla_provider.dart';
 import 'auth_screen.dart';
+import 'bolsa_screen.dart';
 import 'catalogo_screen.dart';
 import 'favoritos_screen.dart';
 import 'guia_screen.dart';
@@ -38,6 +41,8 @@ class HomeScreen extends StatelessWidget {
     await AuthRepository().cerrarSesion();
     if (!context.mounted) return;
 
+    context.read<BolsaProvider>().vaciar();
+
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (context) => const AuthScreen()),
@@ -53,6 +58,7 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('RecicLa'),
         actions: [
+          const BolsaBadge(),
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: Row(
@@ -139,6 +145,19 @@ class HomeScreen extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(builder: (context) => const GuiaScreen()),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+                CustomButton(
+                  texto: 'Mi bolsa de reciclaje',
+                  icono: Icons.recycling,
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const BolsaScreen(),
+                      ),
                     );
                   },
                 ),

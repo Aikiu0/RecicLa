@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/core_theme.dart';
-import 'home_screen.dart';
+import 'auth_screen.dart';
 
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key});
@@ -48,10 +48,11 @@ class OnboardingScreen extends StatelessWidget {
                 const SizedBox(height: 40),
                 ElevatedButton(
                   onPressed: () {
+                    // Antes iba directo a HomeScreen y se saltaba el login
                     Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => const HomeScreen(),
+                        builder: (context) => const AuthScreen(),
                       ),
                     );
                   },
