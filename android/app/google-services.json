@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "341179361867",
+    "project_id": "recicla-c1ddd",
+    "storage_bucket": "recicla-c1ddd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:341179361867:android:ed497d648fd081168bfbce",
+        "android_client_info": {
+          "package_name": "com.example.recicla"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBLDjiCTZt5KlUBftUavWGTS6Bz0VDGjUA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

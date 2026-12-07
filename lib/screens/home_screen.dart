@@ -1,16 +1,49 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'catalogo_screen.dart';
+import '../auth_repository.dart';
 import '../core/core_theme.dart';
 import '../core/custom_button.dart';
+import '../recicla_provider.dart';
+import 'auth_screen.dart';
+import 'catalogo_screen.dart';
 import 'favoritos_screen.dart';
 import 'guia_screen.dart';
-import '../recicla_provider.dart';
 import 'seguimiento_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
+
+  Future<void> _cerrarSesion(BuildContext context) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cerrar sesión'),
+        content: const Text('¿Seguro que deseas salir de tu cuenta?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Salir'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmar != true) return;
+
+    await AuthRepository().cerrarSesion();
+    if (!context.mounted) return;
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (context) => const AuthScreen()),
+      (route) => false,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +54,7 @@ class HomeScreen extends StatelessWidget {
         title: const Text('RecicLa'),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 16),
+            padding: const EdgeInsets.only(right: 8),
             child: Row(
               children: [
                 const Icon(Icons.favorite, color: Colors.white),
@@ -32,6 +65,11 @@ class HomeScreen extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Cerrar sesión',
+            onPressed: () => _cerrarSesion(context),
           ),
         ],
       ),
