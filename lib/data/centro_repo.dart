@@ -99,7 +99,7 @@ class CentroRepo extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Copia los centros de centrosDemo a Firestore (usa los mismos IDs 1..5,
+  /// Copia los centros de centrosDemo a Firestor
   /// así los favoritos siguen apuntando al centro correcto).
   Future<void> importarEjemplos() async {
     final batch = FirebaseFirestore.instance.batch();

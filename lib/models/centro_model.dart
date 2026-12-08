@@ -33,11 +33,7 @@ class Centro {
     };
   }
 
-  /// Lee un documento de Firestore de forma tolerante:
-  /// - id como número o texto ("01"); si falta, usa el ID del documento.
-  /// - imagen en el campo `imagen` o `imagenes`, con o sin "assets/images/".
-  /// - materiales como lista o como texto separado por comas
-  ///   ("Papel, Carton"), igualando acentos y mayúsculas con materialesDemo.
+
   factory Centro.fromMap(Map<String, dynamic> data, {String? docId}) {
     return Centro(
       id: _aEntero(data['id']) ?? _aEntero(docId) ?? 0,
