@@ -1,217 +1,112 @@
-
-import 'dart:async';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/centro_model.dart';
 
-/// Repositorio único (Singleton) de centros.
-/// Guarda una copia en memoria y notifica a las pantallas
-/// cuando se producen cambios.
+/// Repositorio único (singleton) de centros. Guarda una copia en memoria
+/// y avisa a las pantallas cuando cambia (ChangeNotifier).
 class CentroRepo extends ChangeNotifier {
-  // ---------- Singleton ----------
-
   static final CentroRepo _instancia = CentroRepo._();
-
   factory CentroRepo() => _instancia;
-
   CentroRepo._();
-
-  // ---------- Firestore ----------
 
   CollectionReference<Map<String, dynamic>> get _coleccion =>
       FirebaseFirestore.instance.collection('centros');
 
-  // ---------- Variables ----------
-
   List<Centro> _centros = [];
-
-  // ID numérico del centro -> ID real del documento Firestore.
+  // id numérico del centro -> ID real del documento en Firestore
+  // (puede ser "01" o "1", según cómo se creó).
   final Map<int, String> _docIds = {};
-
   bool _cargando = false;
   bool _intentado = false;
-
   String? error;
 
-  // ---------- Getters ----------
-
   bool get cargando => _cargando;
-
   bool get hayCentros => _centros.isNotEmpty;
 
-  // ---------- Carga de centros ----------
-
-  /// Inicia la primera carga si todavía no se ha realizado.
+  /// Dispara la primera carga si aún no se ha hecho.
   void asegurarCarga() {
-    if (!_intentado && !_cargando) {
-      unawaited(cargar());
-    }
+    if (!_intentado && !_cargando) cargar();
   }
 
-  /// Obtiene todos los centros almacenados en Firestore.
   Future<void> cargar() async {
-    if (_cargando) return;
-
     _cargando = true;
     _intentado = true;
     error = null;
-
-    // Evita notificaciones durante la construcción de widgets.
+    // Garantiza que el notifyListeners final nunca ocurra durante un build
     await Future<void>.microtask(() {});
-
     try {
       final snapshot = await _coleccion.get();
-
-      final nuevosCentros = <Centro>[];
-      final nuevosIds = <int, String>{};
-
-      for (final documento in snapshot.docs) {
-        final centro = Centro.fromMap(
-          documento.data(),
-          docId: documento.id,
-        );
-
-        nuevosCentros.add(centro);
-        nuevosIds[centro.id] = documento.id;
-      }
-
-      nuevosCentros.sort((a, b) => a.id.compareTo(b.id));
-
-      _centros = nuevosCentros;
-
-      _docIds
-        ..clear()
-        ..addAll(nuevosIds);
-
+      _docIds.clear();
+      _centros = snapshot.docs.map((d) {
+        final centro = Centro.fromMap(d.data(), docId: d.id);
+        _docIds[centro.id] = d.id;
+        return centro;
+      }).toList()
+        ..sort((a, b) => a.id.compareTo(b.id));
     } catch (e) {
       debugPrint('Error al cargar centros: $e');
-
       error = 'No se pudieron cargar los centros. Inténtalo de nuevo.';
-
       _centros = [];
-      _docIds.clear();
-
     } finally {
       _cargando = false;
       notifyListeners();
     }
   }
 
-  // ---------- Consultas ----------
-
-  /// Obtiene todos los centros disponibles.
   List<Centro> obtenerCentros() {
     asegurarCarga();
-    return List.unmodifiable(_centros);
+    return _centros;
   }
 
-  /// Filtra los centros por nombre y material.
   List<Centro> filtrar(String texto, String material) {
     return obtenerCentros().where((centro) {
       final coincideMaterial =
-          material == 'Todos' ||
-          centro.materiales.contains(material);
-
-      final coincideBusqueda =
-          centro.nombre.toLowerCase().contains(
-            texto.toLowerCase().trim(),
-          );
-
+          material == 'Todos' || centro.materiales.contains(material);
+      final coincideBusqueda = centro.nombre.toLowerCase().contains(
+        texto.toLowerCase(),
+      );
       return coincideMaterial && coincideBusqueda;
     }).toList();
   }
 
-  /// Obtiene los centros que coinciden con una lista de IDs.
   List<Centro> obtenerPorIds(List<int> ids) {
-    return obtenerCentros()
-        .where((centro) => ids.contains(centro.id))
-        .toList();
+    return obtenerCentros().where((centro) => ids.contains(centro.id)).toList();
   }
 
-  // ---------- Operaciones de administrador ----------
+  // ---------- Operaciones de admin ----------
 
-  /// Crea o actualiza un centro en Firestore.
+  /// Crea o actualiza (el ID del documento es el id numérico del centro).
   Future<void> guardar(Centro centro) async {
-    try {
-      final docId =
-          _docIds[centro.id] ?? centro.id.toString();
-
-      await _coleccion.doc(docId).set(centro.toMap());
-
-      _docIds[centro.id] = docId;
-
-      final indice = _centros.indexWhere(
-        (c) => c.id == centro.id,
-      );
-
-      if (indice >= 0) {
-        _centros[indice] = centro;
-      } else {
-        _centros.add(centro);
-      }
-
-      _centros.sort((a, b) => a.id.compareTo(b.id));
-
-      error = null;
-      notifyListeners();
-
-    } catch (e) {
-      debugPrint('Error al guardar centro: $e');
-      error = 'No se pudo guardar el centro.';
-      rethrow;
+    final docId = _docIds[centro.id] ?? centro.id.toString();
+    await _coleccion.doc(docId).set(centro.toMap());
+    _docIds[centro.id] = docId;
+    final indice = _centros.indexWhere((c) => c.id == centro.id);
+    if (indice >= 0) {
+      _centros[indice] = centro;
+    } else {
+      _centros.add(centro);
     }
+    _centros.sort((a, b) => a.id.compareTo(b.id));
+    notifyListeners();
   }
 
-  /// Elimina un centro de Firestore y de la memoria.
   Future<void> eliminar(int id) async {
-    try {
-      final docId = _docIds[id] ?? id.toString();
-
-      await _coleccion.doc(docId).delete();
-
-      _docIds.remove(id);
-
-      _centros.removeWhere((c) => c.id == id);
-
-      error = null;
-      notifyListeners();
-
-    } catch (e) {
-      debugPrint('Error al eliminar centro: $e');
-      error = 'No se pudo eliminar el centro.';
-      rethrow;
-    }
+    final docId = _docIds[id] ?? id.toString();
+    await _coleccion.doc(docId).delete();
+    _docIds.remove(id);
+    _centros.removeWhere((c) => c.id == id);
+    notifyListeners();
   }
 
-  // ---------- Importación de ejemplos ----------
-
-  /// Importa los centros de centrosDemo a Firestore.
+  /// Copia los centros de centrosDemo a Firestor
+  /// así los favoritos siguen apuntando al centro correcto).
   Future<void> importarEjemplos() async {
-    try {
-      final batch = FirebaseFirestore.instance.batch();
-
-      for (final centro in centrosDemo) {
-        batch.set(
-          _coleccion.doc(centro.id.toString()),
-          centro.toMap(),
-        );
-      }
-
-      await batch.commit();
-
-      await cargar();
-
-      error = null;
-
-    } catch (e) {
-      debugPrint('Error al importar centros de ejemplo: $e');
-
-      error = 'No se pudieron importar los centros.';
-      notifyListeners();
-
-      rethrow;
+    final batch = FirebaseFirestore.instance.batch();
+    for (final centro in centrosDemo) {
+      batch.set(_coleccion.doc(centro.id.toString()), centro.toMap());
     }
+    await batch.commit();
+    await cargar();
   }
 }
