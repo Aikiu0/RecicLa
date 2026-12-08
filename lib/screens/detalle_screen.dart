@@ -130,7 +130,7 @@ class DetalleScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 const Text(
-                  'Materiales que recibe (toca para agregar a tu bolsa)',
+                  'Materiales que recibe',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -147,12 +147,15 @@ class DetalleScreen extends StatelessWidget {
                       label: Text(material),
                       backgroundColor: AppColors.primarioClaro,
                       onPressed: () {
-                        context
-                            .read<BolsaProvider>()
-                            .agregarMaterial(material);
+                        context.read<BolsaProvider>().agregarMaterial(
+                              material,
+                              centroNombre: centro.nombre,
+                            );
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('$material agregado a tu bolsa'),
+                            content: Text(
+                              '$material (${centro.nombre}) agregado a tu bolsa',
+                            ),
                             duration: const Duration(seconds: 1),
                           ),
                         );

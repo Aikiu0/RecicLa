@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import 'catalogo_screen.dart';
 import '../bolsa_badge.dart';
-import '../bolsa_provider.dart';
 import '../core/core_theme.dart';
 import '../core/custom_button.dart';
 import '../models/guia_model.dart';
@@ -83,20 +81,6 @@ class GuiaScreen extends StatelessWidget {
                 ),
               );
             },
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: () {
-              context.read<BolsaProvider>().agregarMaterial(guia.material);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('${guia.material} agregado a tu bolsa'),
-                  duration: const Duration(seconds: 1),
-                ),
-              );
-            },
-            icon: const Icon(Icons.add_circle_outline),
-            label: const Text('Agregar a mi bolsa'),
           ),
         ],
       ),

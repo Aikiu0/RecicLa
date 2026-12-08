@@ -23,12 +23,13 @@ class BolsaProvider extends ChangeNotifier {
 
   bool get estaVacio => _items.isEmpty;
 
-  void agregarMaterial(String material) {
-    final id = material.toLowerCase();
+  void agregarMaterial(String material, {String centroNombre = ''}) {
+    final id = '${centroNombre.toLowerCase()}_${material.toLowerCase()}';
     final puntos = _puntosPorMaterial[material] ?? 10;
     agregar(
       id: id,
       nombre: material,
+      centroNombre: centroNombre,
       unidad: 'kg',
       puntosPorUnidad: puntos,
     );
@@ -37,6 +38,7 @@ class BolsaProvider extends ChangeNotifier {
   void agregar({
     required String id,
     required String nombre,
+    String centroNombre = '',
     String unidad = 'kg',
     double puntosPorUnidad = 10,
   }) {
@@ -47,6 +49,7 @@ class BolsaProvider extends ChangeNotifier {
       _items[id] = BolsaItem(
         id: id,
         nombre: nombre,
+        centroNombre: centroNombre,
         unidad: unidad,
         puntosPorUnidad: puntosPorUnidad,
       );

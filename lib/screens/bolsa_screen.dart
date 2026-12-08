@@ -95,6 +95,23 @@ class _FilaBolsa extends StatelessWidget {
                 item.nombre,
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
+              if (item.centroNombre.isNotEmpty)
+                Row(
+                  children: [
+                    const Icon(Icons.place, size: 14, color: Colors.grey),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        item.centroNombre,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.black87,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
               Text(
                 '${item.puntosPorUnidad.toStringAsFixed(0)} pts / ${item.unidad}',
                 style: const TextStyle(color: Colors.grey),
@@ -125,6 +142,7 @@ class _FilaBolsa extends StatelessWidget {
               onPressed: () => bolsa.agregar(
                 id: item.id,
                 nombre: item.nombre,
+                centroNombre: item.centroNombre,
                 unidad: item.unidad,
                 puntosPorUnidad: item.puntosPorUnidad,
               ),
