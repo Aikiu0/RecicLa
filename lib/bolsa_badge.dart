@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'bolsa_provider.dart';
-import 'screens/bolsa_screen.dart';
+import 'screens/auth_screen.dart';
 
 class BolsaBadge extends StatelessWidget {
   const BolsaBadge({super.key});
@@ -15,7 +15,7 @@ class BolsaBadge extends StatelessWidget {
       onPressed: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const BolsaScreen()),
+          MaterialPageRoute(builder: (context) => const AuthScreen()),
         );
       },
       icon: Stack(
